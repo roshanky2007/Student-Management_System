@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management - Student Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Student Portal</span>
+        </div>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard') }}" class="nav-btn">
+                <i class="fas fa-home"></i>
+                Dashboard
+            </a>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <div class="content-container">
+        <div class="page-header">
+            <h1><i class="fas fa-calendar-check"></i> Attendance Management</h1>
+            <p>Track and manage your attendance records</p>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas fa-info-circle"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Add Attendance Form -->
+         {% if session.user_role == 'admin' or session.user_role == 'faculty' %}
+        <div class="form-section">
+            <h2><i class="fas fa-plus-circle"></i> Add Attendance Record</h2>
+            <form id="attendanceForm" action="{{ url_for('add_attendance') }}" method="POST" class="attendance-form">
+
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>Student PIN</label>
+                       {% if session.user_role == 'admin' or session.user_role == 'faculty' %}
+    <input type="text" name="student_pin" placeholder="Enter Student PIN" required>
+{% else %}
+    <input type="text" name="student_pin" value="{{ session.user_pin }}" readonly>
+{% endif %}
+                    </div>
+
+                    <div class="input-group">
+                        <label>Date</label>
+                        <input type="date" name="date" required max="{{ current_date }}">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Subject</label>
+                        <select name="subject" required>
+                            <option value="">Select Subject</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Science">Science</option>
+                            <option value="English">English</option>
+                            <option value="History">History</option>
+                            <option value="Computer Programming">Computer Programming</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                         <label>Status:</label>
+                        <div class="toggle-group">
+                             <input type="radio" id="present" name="status" value="Present" required>
+                                <label for="present" class="toggle-label">Present</label>
+                                 <input type="radio" id="absent" name="status" value="Absent" required>
+                                <label for="absent" class="toggle-label">Absent</label>
+                                <span class="toggle-switch"></span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-save"></i>
+                    Save Attendance
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Attendance Records -->
+        <div class="records-section">
+            <div class="section-header">
+                <h2><i class="fas fa-history"></i> Attendance History</h2>
+                <div class="search-filter">
+                    <input type="text" id="searchInput" placeholder="Search records...">
+                    <select id="filterSelect">
+                        <option value="">All Status</option>
+                        <option value="Present">Present</option>
+                        <option value="Absent">Absent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table" id="attendanceTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if attendance_records %}
+                            {% for record in attendance_records %}
+                            <tr>
+                                <td>{{ record.date }}</td>
+                                <td>{{ record.subject }}</td>
+                                <td>
+                                    <span class="status-badge {{ 'present' if record.status == 'Present' else 'absent' }}">
+                                        <i class="fas {{ 'fa-check' if record.status == 'Present' else 'fa-times' }}"></i>
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="action-btn edit" onclick="editRecord('{{ record._id }}')">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="action-btn delete" onclick="deleteRecord('{{ record._id }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="no-data">
+                                    <i class="fas fa-calendar-times"></i>
+                                    No attendance records found
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Statistics Summary -->
+        <div class="summary-section">
+            <h2><i class="fas fa-chart-pie"></i> Attendance Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>This Month</h3>
+                    <div class="summary-stats">
+                        <div class="stat">
+                            <span class="value" id="monthPresent">0</span>
+                            <span class="label">Present</span>
+                        </div>
+                        <div class="stat">
+                            <span class="value" id="monthAbsent">0</span>
+                            <span class="label">Absent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Overall</h3>
+                    <div class="summary-stats">
+                        <div class="stat">
+                            <span class="value" id="overallPercentage">0%</span>
+                            <span class="label">Attendance Rate</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+</body>
+</html>
