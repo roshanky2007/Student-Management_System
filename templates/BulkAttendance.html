@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Attendance Management - Student Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Bulk Attendance Specific Styles */
+        .bulk-attendance-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .bulk-header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .bulk-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .bulk-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .bulk-controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .bulk-controls h2 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .bulk-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .bulk-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bulk-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .bulk-btn.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .bulk-btn.success {
+            background: #28a745;
+            color: white;
+        }
+
+        .bulk-btn.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .bulk-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .students-grid {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .students-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .students-header h2 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .student-search {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .student-search input {
+            padding: 10px 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 250px;
+        }
+
+        .student-search input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .students-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .student-card {
+            background: #f8f9fa;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .student-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .student-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        }
+
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .student-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .student-details h4 {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .student-details p {
+            color: #7f8c8d;
+            margin: 0;
+            font-size: 12px;
+        }
+
+        .attendance-toggle {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .toggle-option {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .toggle-option.present {
+            border-color: #28a745;
+            color: #28a745;
+        }
+
+        .toggle-option.present.selected {
+            background: #28a745;
+            color: white;
+        }
+
+        .toggle-option.absent {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .toggle-option.absent.selected {
+            background: #dc3545;
+            color: white;
+        }
+
+        .attendance-summary {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+
+        .summary-item h3 {
+            font-size: 2rem;
+            margin: 0;
+            color: #2c3e50;
+        }
+
+        .summary-item p {
+            margin: 5px 0 0 0;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .summary-item.present h3 {
+            color: #28a745;
+        }
+
+        .summary-item.absent h3 {
+            color: #dc3545;
+        }
+
+        .summary-item.total h3 {
+            color: #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-students {
+            text-align: center;
+            padding: 60px;
+            color: #7f8c8d;
+        }
+
+        .no-students i {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 20px;
+            color: #bdc3c7;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .bulk-header h1 {
+                font-size: 2rem;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .students-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .student-search {
+                flex-direction: column;
+            }
+
+            .student-search input {
+                min-width: auto;
+                width: 100%;
+            }
+
+            .students-list {
+                grid-template-columns: 1fr;
+            }
+
+            .bulk-actions {
+                flex-direction: column;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>Student Portal</span>
+        </div>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard') }}" class="nav-btn">
+                <i class="fas fa-home"></i>
+                Dashboard
+            </a>
+            <a href="{{ url_for('view_attendance') }}" class="nav-btn">
+                <i class="fas fa-calendar-check"></i>
+                Individual Attendance
+            </a>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <div class="bulk-attendance-container">
+        <div class="bulk-header">
+            <h1><i class="fas fa-users"></i> Bulk Attendance Management</h1>
+            <p>Mark attendance for multiple students at once</p>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas fa-info-circle"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Bulk Controls -->
+        <div class="bulk-controls">
+            <h2><i class="fas fa-cog"></i> Attendance Settings</h2>
+            
+            <div class="control-grid">
+                <div class="input-group">
+                    <label>Date</label>
+                    <input type="date" id="attendanceDate" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Subject</label>
+                    <select id="attendanceSubject" required>
+                        <option value="">Select Subject</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.name }}">{{ subject.name }} ({{ subject.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Branch Filter</label>
+                    <select id="branchFilter">
+                        <option value="">All Branches</option>
+                        <option value="CSE">CSE</option>
+                        <option value="ECE">ECE</option>
+                        <option value="ME">ME</option>
+                        <option value="CE">CE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bulk-actions">
+                <button class="bulk-btn primary" onclick="loadStudents()">
+                    <i class="fas fa-sync"></i>
+                    Load Students
+                </button>
+                <button class="bulk-btn success" onclick="markAllPresent()">
+                    <i class="fas fa-check"></i>
+                    Mark All Present
+                </button>
+                <button class="bulk-btn warning" onclick="markAllAbsent()">
+                    <i class="fas fa-times"></i>
+                    Mark All Absent
+                </button>
+                <button class="bulk-btn secondary" onclick="clearAll()">
+                    <i class="fas fa-eraser"></i>
+                    Clear All
+                </button>
+                <button class="bulk-btn primary" onclick="saveBulkAttendance()">
+                    <i class="fas fa-save"></i>
+                    Save Attendance
+                </button>
+            </div>
+        </div>
+
+        <!-- Attendance Summary -->
+        <div class="attendance-summary" id="attendanceSummary" style="display: none;">
+            <h2><i class="fas fa-chart-bar"></i> Attendance Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-item present">
+                    <h3 id="presentCount">0</h3>
+                    <p>Present</p>
+                </div>
+                <div class="summary-item absent">
+                    <h3 id="absentCount">0</h3>
+                    <p>Absent</p>
+                </div>
+                <div class="summary-item total">
+                    <h3 id="totalCount">0</h3>
+                    <p>Total Students</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students List -->
+        <div class="students-grid">
+            <div class="students-header">
+                <h2><i class="fas fa-users"></i> Students List</h2>
+                <div class="student-search">
+                    <input type="text" id="studentSearch" placeholder="Search students by name or PIN...">
+                    <span id="studentCount">0 students loaded</span>
+                </div>
+            </div>
+
+            <div id="studentsContainer">
+                <div class="loading" id="loadingStudents" style="display: none;">
+                    <i class="fas fa-spinner"></i>
+                    <p>Loading students...</p>
+                </div>
+                
+                <div class="no-students" id="noStudents">
+                    <i class="fas fa-user-slash"></i>
+                    <p>No students loaded. Please select date, subject, and click "Load Students".</p>
+                </div>
+
+                <div class="students-list" id="studentsList" style="display: none;">
+                    <!-- Students will be loaded here dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/bulk-attendance.js') }}"></script>
+</body>
+</html>

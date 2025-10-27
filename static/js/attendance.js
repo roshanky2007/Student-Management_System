@@ -176,3 +176,78 @@ function showAlert(message, type) {
         setTimeout(() => alert.remove(), 300);
     }, 5000);
 }
+// Replace this array by fetching actual students if possible
+const students = [
+  { pin: "2023001", name: "Amit Kumar" },
+  { pin: "2023002", name: "Priya Singh" },
+  // ... add all 60 students here
+];
+
+document.getElementById('subject').addEventListener('change', showAttendanceTable);
+document.getElementById('date').addEventListener('change', showAttendanceTable);
+
+function showAttendanceTable() {
+  const subject = document.getElementById('subject').value;
+  const date = document.getElementById('date').value;
+  const tableDiv = document.getElementById('attendanceTableWrapper');
+  if (subject && date) {
+    let html = '<table id="attendanceTable"><tr><th>PIN</th><th>Name</th><th>Status</th></tr>';
+    students.forEach(student => {
+      html += `<tr>
+        <td>${student.pin}</td>
+        <td>${student.name}</td>
+        <td>
+          <label>
+            <input type="radio" name="status_${student.pin}" value="Present" required>
+            Present
+          </label>
+          <label>
+            <input type="radio" name="status_${student.pin}" value="Absent">
+            Absent
+          </label>
+        </td>
+      </tr>`;
+    });
+    html += "</table>";
+    tableDiv.innerHTML = html;
+  } else {
+    tableDiv.innerHTML = '';
+  }
+}
+
+document.getElementById('bulkAttendanceForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const form = e.target;
+  const date = form.date.value;
+  const subject = form.subject.value;
+  const records = students.map(student => {
+    let statusRadio = form[`status_${student.pin}`];
+    let status = statusRadio ? statusRadio.value : 'Absent';
+    return {
+      pin: student.pin,
+      name: student.name,
+      status: status
+    };
+  });
+  try {
+    const response = await fetch('/bulk_attendance', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({date, subject, records})
+    });
+    const data = await response.json();
+    showNotification(data.success ? "Attendance saved successfully!" : (data.error || "Failed!"), data.success ? "success" : "error");
+    if(data.success) form.reset();
+    document.getElementById('attendanceTableWrapper').innerHTML = '';
+  } catch {
+    showNotification("Submission failed. Try again.","error");
+  }
+});
+
+function showNotification(msg, type){
+  const n = document.getElementById('notification');
+  n.textContent = msg;
+  n.className = type;
+  n.style.display = "";
+  setTimeout(()=>{ n.style.display="none" }, 3000);
+}

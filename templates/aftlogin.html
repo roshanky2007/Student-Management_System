@@ -93,6 +93,16 @@
                 <p>View and manage attendance records</p>
             </a>
 
+            {% if session.user_role == 'admin' or session.user_role == 'faculty' %}
+            <a href="{{ url_for('bulk_attendance') }}" class="action-card">
+                <div class="action-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3>Bulk Attendance</h3>
+                <p>Mark attendance for multiple students</p>
+            </a>
+            {% endif %}
+
             <a href="{{ url_for('view_marks') }}" class="action-card">
                 <div class="action-icon">
                     <i class="fas fa-chart-bar"></i>

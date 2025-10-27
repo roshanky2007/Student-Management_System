@@ -18,6 +18,12 @@
                 <i class="fas fa-home"></i>
                 Dashboard
             </a>
+            {% if session.user_role == 'admin' or session.user_role == 'faculty' %}
+            <a href="{{ url_for('bulk_attendance') }}" class="nav-btn">
+                <i class="fas fa-users"></i>
+                Bulk Attendance
+            </a>
+            {% endif %}
             <a href="{{ url_for('logout') }}" class="logout-btn">
                 <i class="fas fa-sign-out-alt"></i>
                 Logout
